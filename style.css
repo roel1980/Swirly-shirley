@@ -27,6 +27,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .piece,.spark,.shade{position:absolute;width:16.6666667%;height:12.5%;display:grid;place-items:center}
 .gem{display:block;width:100%;aspect-ratio:1;overflow:visible}
 .piece .gem{width:93%;filter:drop-shadow(0 3px 2px #060221aa)}
+.swirl-core{position:absolute;inset:22.5%;pointer-events:none;z-index:1}
+.piece .swirl-core canvas.gem{filter:drop-shadow(0 0 1px white) drop-shadow(0 1px 2px #0a032a)}
 .piece.hot{z-index:3;filter:drop-shadow(0 0 5px white) brightness(1.2)}
 .piece.cold{opacity:.42}
 .piece.hot .gem{transform:scale(1.06)}

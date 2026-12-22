@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s),well=$('#well'),pieces=$('#pieces'),fx=$('#fx'),modal=$('#modal'),root=document.body;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),names=['whirlpool','yellow triangle','red square','blue pentagon','green hexagon','rainbow bomb'],colors=['#e6aaff','#ffdf20','#ff4b55','#38bdff','#34fb83','#fff'];
 const stone=(t,seed=0)=>Crystals.mark(t,seed);
+const vortex=(t,id)=>stone(0)+'<span class="swirl-core">'+stone(t,id)+'</span>';
 const clamp=(a,b,c)=>Math.min(c,Math.max(a,b));
 function resize(){
   const c=getComputedStyle(root),w=root.clientWidth-2*Math.max(parseFloat(c.paddingLeft),parseFloat(c.paddingRight)),h=root.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom);
@@ -117,9 +118,11 @@ function preview(x){
     tip(danger?'Careful, last open cell!':'Columns '+(x+1)+' and '+(x+2)+' · Release')
   }else if(y){
     lane(x,y);
-    const g=Game.group(state.b,x,y-1),ids=new Set(g.map(v=>String(v.id)));
+    const g=Game.whirlpoolGroup(state.b,x),ids=new Set(g.map(v=>String(v.id)));
     for(let el of pieces.children)el.classList.add(ids.has(el.dataset.id)?'hot':'cold');
-    piece(0,x,y,'ghost').classList.add('ghost');
+    const ghost=piece(0,x,y,'ghost');
+    ghost.classList.add('ghost');
+    ghost.innerHTML=vortex(g[0].t,state.id+1);
     tip(g.length+(g.length===1?' gem':' gems')+' · '+names[g[0].t+1])
   }else tip('Choose a column with gems')
 }
@@ -228,14 +231,16 @@ async function show(step,held,last){
   if(kind==='merge'){
     const core=node(id),cy=step.startY,first=chain===1;
     const run=step.cells.filter(c=>c.id!==id).sort((a,b)=>Math.hypot(a.x-x,a.y-cy)-Math.hypot(b.x-x,b.y-cy));
-    core.innerHTML=stone(0);core.classList.add('live');
+    if(first)core.innerHTML=vortex(t-1,id);
+    core.classList.add('live');
     const duration=first?355:295,stagger=i=>Math.min(290,i*38);
     if(!reduced.matches)Sfx.play('pull',{x,rate:415/(duration+stagger(run.length-1)),gain:first?1:.72});
     await Promise.all(run.map((v,i)=>{
       const el=node(v.id),a=x-v.x,d=v.y-cy;
       return animate(el,[{transform:'scale(1)'},{transform:translate(a*.46+d*.25,d*.46-a*.25)+' scale(.84) rotate(130deg)',offset:.53},{transform:translate(a,d)+' scale(.08) rotate(390deg)',opacity:.4}],duration,'ease-in-out',stagger(i)).then(()=>el.remove())
     }));
-    burst(x,cy,t);core.innerHTML=stone(t,id);
+    burst(x,cy,t);
+    core.innerHTML=t===5 ? stone(t,id) : vortex(t,id);
     score(step.score);popup(x,cy,(chain>1?chain+'×  ':'')+'+'+fmt(points),chain);
     if(!reduced.matches||last){
       const rate=2**([0,3,5,7][chain-1]/12);
@@ -243,7 +248,18 @@ async function show(step,held,last){
       if(!first)Sfx.play('chain',{x,rate,delay:.055,gain:.85});
     }
     await animate(core,[{transform:'scale(.16) rotate(-70deg)'},{transform:'scale(1.36)',offset:.64},{transform:'scale(1)'}],240);
-    await settle(b);await wait(80)
+    await settle(b);
+    if(t<5&&!step.continues){
+      // Release a dormant gem. A continuing vortex keeps its centre stone,
+      // including while the tutorial waits for the player.
+      await wait(240);
+      const shell=core.querySelector('[data-marble]'),centre=core.querySelector('.swirl-core');
+      await Promise.all([
+        animate(shell,[{opacity:1},{opacity:0,transform:'scale(.55)'}],180),
+        animate(centre,[{transform:'scale(1)'},{transform:'scale(1.82)'}],180)
+      ]);
+      core.replaceChildren(centre.firstElementChild);
+    }else await wait(100)
   }
   if(kind==='bomb'){
     // Three pulses, each closer to the next, confined to the marble.
@@ -294,7 +310,7 @@ async function play(x){
   try{
     const held=await Mira.release(x+(Game.isSwirl(was) ? .5 : 1));
     for(const step of plan.steps)await show(step,held,step===plan.steps.at(-1));
-    if(combo&&!bomb)await wait(240)
+    if(combo&&!bomb)await wait(100)
   }
   finally{
     best=Math.max(best,state.score);

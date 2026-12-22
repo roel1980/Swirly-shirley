@@ -159,7 +159,7 @@ const Guide=(()=>{
    }else{
      remaining=plan.steps.slice(2);
      if(!await run(plan.steps.slice(0,2),x))return;
-     lesson(3,'Chain reaction','The triangles became a square! If it forms a group of 4 or more matching gems, it evolves again. A rainbow bomb clears a 3 × 3 area.','Watch the chain');
+     lesson(3,'Chain reaction','See the square inside? It needs 3 more connected squares to keep spinning. A rainbow bomb clears a 3 × 3 area.','Watch the chain');
    }
  }
  action.onclick=async()=>{

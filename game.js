@@ -60,18 +60,25 @@ const Game = (() => {
     if(!s.won)return s;
     return make(s.level+1,s.score,Math.max(0,s.progress-target(s.level)),remaining(s));
   }
-  function group(b,x,y){
-    const t=b[x]?.[y]?.t;
+  function group(b,x,y,landing=false){
+    // The stone beneath a fresh whirlpool selects the colour. The landing
+    // cell connects every matching branch but scores no points itself.
+    const t=b[x]?.[landing ? y-1 : y]?.t;
     if(!t)return [];
     const seen=new Set(),out=[];
     function add(i,j){
       const o=b[i]?.[j];
       if(o?.t===t&&!seen.has(o.id)){seen.add(o.id);out.push({x:i,y:j,...o})}
     }
-    add(x,y);
-    for(const a of out){add(a.x-1,a.y);add(a.x+1,a.y);add(a.x,a.y-1);add(a.x,a.y+1)}
+    function neighbours(i,j){
+      add(i,j-1);add(i-1,j);add(i+1,j);add(i,j+1);
+    }
+    if(landing)neighbours(x,y);
+    else add(x,y);
+    for(const a of out)neighbours(a.x,a.y);
     return out;
   }
+  const whirlpoolGroup=(b,x)=>group(b,x,b[x].length,true);
   const clone=b=>b.map(c=>c.slice());
   function move(s,x){
     if(s.over||s.won||!Number.isInteger(x)||x<0||x>=W)return null;
@@ -93,8 +100,9 @@ const Game = (() => {
       frame('swirl',{x,y,id,t:0});
       let chain=0;
       while(true){
-        const cells=group(b,x,b[x].length-1);
+        const cells=chain ? group(b,x,y) : whirlpoolGroup(b,x);
         if(chain&&cells.length<4)break;
+        if(chain)steps.at(-1).continues=true;
         const old=cells[0].t;chain++;
         const points=10*cells.length*cells.length*chain;
         n.score+=points;
@@ -103,7 +111,7 @@ const Game = (() => {
         b=b.map(c=>c.filter(o=>!ids.has(o.id)));
         y=b[x].length;
         b[x].push({id,t:old+1});
-        frame('merge',{x,y,startY,chain,cells,id,t:old+1,points});
+        frame('merge',{x,y,startY,chain,cells,id,t:old+1,points,continues:false});
         if(old===4){
           const hit=[];
           for(let i=Math.max(0,x-1);i<=Math.min(W-1,x+1);i++){
@@ -126,6 +134,6 @@ const Game = (() => {
     n.won=!n.over&&(n.perfect||n.progress>=target(n.level));
     return {next:n,steps}
   }
-  return {W,H,group,start,restore,move,target,interval,advance,current,upcoming,isSwirl,position}
+  return {W,H,group,whirlpoolGroup,start,restore,move,target,interval,advance,current,upcoming,isSwirl,position}
 })();
 if(typeof module!=='undefined')module.exports=Game;
