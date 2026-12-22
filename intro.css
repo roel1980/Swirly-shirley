@@ -1,0 +1,81 @@
+[hidden]{display:none!important}
+.atTitle main,.atTitle .sky{visibility:hidden}
+#welcome{position:fixed;inset:0;z-index:20;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#48165e,#100d39 65%,#040621);color:#fffce2;text-align:center;--size:min(79vw,81dvh);--gap:5dvh}
+#village,#wishes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#village{object-fit:fill}
+#wishes{mix-blend-mode:screen}
+.titleArt{position:absolute;left:50%;width:var(--size);aspect-ratio:3/2;top:calc(41% - var(--size)/3);margin-left:calc(-.5 * var(--size));animation:drift 5s ease-in-out infinite alternate}
+#wordmark{display:block;width:100%;filter:drop-shadow(0 8px 9px #0e022ca3);animation:appear .72s cubic-bezier(.15,.83,.3,1.2) both}
+@keyframes appear{from{transform:translateY(-5%) scale(.75);opacity:0}}
+@keyframes drift{from{transform:translateY(-1.3%)}to{transform:translateY(1.3%)}}
+.titleArt i{position:absolute;width:6%;aspect-ratio:1;left:56.5%;top:10%;background:radial-gradient(closest-side,white 45%,#fff5b5);clip-path:polygon(50% 0,56% 40%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 40%);animation:glowStar 3.9s ease-in-out infinite;opacity:0}
+.titleArt i:nth-of-type(2){left:50.4%;top:41%;animation-delay:-2s}
+.titleArt i:nth-of-type(3){left:15.5%;top:12%;animation-delay:-.64s}
+.titleArt i:nth-of-type(4){left:4%;top:32%;animation-delay:-2.95s}
+.titleArt i:nth-of-type(5){left:78%;top:3%;animation-delay:-1.38s}
+@keyframes glowStar{0%,32%,100%{opacity:0;transform:scale(.1) rotate(-35deg)}15%{opacity:1;transform:scale(1.2) rotate(25deg)}}
+.menu{position:absolute;top:calc(41% + var(--size)/3 + var(--gap));width:100%;display:grid;justify-items:center;--cta:clamp(50px,min(10.3dvh,15.5vw),102px)}
+#loading{position:relative;font-size:min(8vw,7.6dvh);height:1.55em;width:min(69vw,51dvh);margin-top:.1em;display:flex;align-items:center;padding-right:.88em}
+#loading span{position:absolute;width:100%;top:93%;left:0;font:700 clamp(16px,2.4dvh,25px)/1.2 Lora,serif;text-shadow:0 2px 3px #160936,0 0 9px #100a22}
+#loadingBar{height:.49em}
+#potion{transition:width .12s linear}
+#loadOrb{right:-.38em;top:.12em}
+#options{animation:appear .45s cubic-bezier(.22,.9,.42,1.3) both}
+.startRow{display:flex;align-items:center;justify-content:center;gap:0}
+.startRow>svg{width:calc(var(--cta)*1.1);filter:drop-shadow(0px 3px 1px #461433)}
+.startRow>svg:first-child{transform:scaleX(-1)}
+.magic{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:.32em;font:700 calc(.49 * var(--cta))/1 Lora,serif;color:#fffbdc;letter-spacing:.01em;line-height:1;height:var(--cta);min-width:calc(var(--cta)*2.86);padding:0 .9em .08em;border-radius:4em;background:linear-gradient(#fffdbe,#ffc348 38%,#fff294 71%,#e67819);box-shadow:0 0 0 2px #4c1743,0 4px 0 #813339,0 7px 0 #320e39,0 10px 24px #110635aa;text-shadow:0 .052em #76104a,0 .07em .12em #7d033f;transition:transform .16s}
+.magic::before{content:'';position:absolute;inset:max(3px,.11em);border-radius:inherit;background:radial-gradient(ellipse at 50% 113%,#ff8197,transparent 58%),linear-gradient(#ff99e6,#fa459e 42%,#c80669 60%,#a20b76 94%);box-shadow:inset 0 0 0 2px #9a1350,inset 0 4px 0 2px #ffd0edaf,inset 0 -4px 0 2px #77094c6b;z-index:-1}
+.magic::after{content:'';position:absolute;top:14%;left:15%;width:22%;height:7%;border-radius:50%;background:#fffadd;opacity:.76;transform:rotate(-4deg)}
+.magic:active{transform:scale(.95)}
+#playGame svg{width:.68em;height:.8em;filter:drop-shadow(0 .06em .02em #830a49)}
+#playGame{animation:aura 2.4s ease-in-out infinite alternate}
+@keyframes aura{from{filter:drop-shadow(0 0 6px #fb52ca80)}to{filter:drop-shadow(0 0 17px #ff96bd)}}
+#learn{margin-top:clamp(10px,2dvh,30px);display:inline-flex;align-items:center;justify-content:center;gap:.38em;min-height:44px;background:radial-gradient(ellipse,#0c092e95,transparent 71%);font:700 clamp(16px,2.45dvh,24px)/1 Nunito,sans-serif;padding:0 1.2em;text-shadow:0 2px 2px #140b32,0 0 4px #160830,0 0 6px #06032a}
+#learn span{font-size:.87em;border:1.5px solid;border-radius:50%;width:1.28em;height:1.28em;display:grid;place-items:center;background:#29144594}
+@media(max-aspect-ratio:9/10){
+ #welcome{--size:min(92vw,76dvh);--gap:6.5dvh}
+ #village{object-fit:cover}
+ .menu{--cta:clamp(54px,16vw,9.3dvh)}
+}
+@media(max-aspect-ratio:3/5){#village{object-fit:fill}}
+@media(max-height:550px){
+ #welcome{--size:min(70vw,73dvh);--gap:3.3dvh}
+ .menu{--cta:clamp(40px,11dvh,61px)}
+ #learn{margin-top:4px}
+}
+/* The practice board uses the real gestures, drop targets and effects. */
+.teaching #stats{visibility:hidden}
+.teaching.portraitMode #stats{visibility:visible}
+.teaching.portraitMode main{transform:translateY(calc(-.5 * var(--foot)))}
+#lesson{position:fixed;z-index:5;left:2.1vw;top:50%;transform:translateY(-50%);width:calc(46vw - var(--u)*3.18);max-height:92dvh;overflow-y:auto;padding:.65em 1.05em 1.28em;border-radius:1.28em;font-size:clamp(16px,1.8vw,22px);color:#fff7ed;text-align:center;background:radial-gradient(ellipse at 50% 0,#482777,#241447 65%,#140d33) padding-box,var(--gold) border-box;border:3px solid transparent;box-shadow:inset 0 0 0 2px #4f1d44,0 3px 0 #6b3542,0 5px 0 #200c3d,0 12px 30px #04032a96}
+.lessonHead{display:flex;align-items:center;justify-content:space-between;font-size:max(14px,.77em);letter-spacing:.04em;color:#ebd5ff}
+#skip{min-height:44px;min-width:48px;background:transparent;color:#fff4bb;padding:0 .25em 0 .65em;text-decoration:underline;text-underline-offset:.2em}
+#lessonTitle{font-size:1.34em;line-height:1.16;margin:.35em 0}
+#advice{font-size:1em;line-height:1.4;margin:.45em auto 0;text-wrap:pretty}
+#proceed{--cta:clamp(44px,5.8dvh,60px);font-size:1em;min-width:0;margin-top:1.05em;padding-inline:1.4em}
+#ladder{display:flex;align-items:center;justify-content:center;gap:1%;width:100%;margin:.65em auto 0;max-width:290px;color:#ffe797}
+#ladder img{width:14%;aspect-ratio:1;object-fit:contain}
+.teaching #cells .target{box-shadow:inset 0 0 0 3px #ffd65e;background:#713a66;outline:1px solid #fff9bb;outline-offset:-5px}
+.teaching #cells .target::before{content:'';position:absolute;inset:calc(-100% - 7px) 25% auto;height:70%;background:#ffdf60;clip-path:polygon(35% 0,65% 0,65% 49%,100% 49%,50% 100%,0 49%,35% 49%);animation:guideArrow .63s ease-in-out infinite alternate}
+@keyframes guideArrow{to{transform:translateY(22%);background:#fffadc}}
+.teaching #cells .target.land{background:#22879f}
+.teaching #cells .target.land:before{display:none}
+@media(min-aspect-ratio:1) and (max-width:900px),(min-aspect-ratio:1) and (max-height:550px){
+ #lesson{padding:.25em .6em .9em;font-size:clamp(14px,2vw,17px)}
+ #lessonTitle{font-size:1.15em;margin:.12em 0}
+ #advice{line-height:1.23}
+ #proceed{margin-top:.64em;--cta:40px}
+}
+@media(aspect-ratio < 1){
+ #lesson{top:auto;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94vw,610px);padding:.8em .84em .9em;max-height:42dvh;font-size:clamp(15px,4.2vw,19px)}
+ .lessonHead{position:absolute;right:.7em;top:.28em;left:.94em}
+ #lessonTitle{font-size:1.2em;margin:0 auto;width:64%}
+ #advice{line-height:1.28;margin-top:.62em}
+ #proceed{margin-top:.6em;--cta:44px}
+ #ladder{max-width:220px;margin-top:.38em}
+}
+@media(max-height:700px) and (orientation:portrait){
+ #lesson{font-size:14px}
+ #ladder{max-width:160px}
+}
