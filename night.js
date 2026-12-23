@@ -12,61 +12,43 @@ const Night=(()=>{
    ctx.quadraticCurveTo(.075,.09,0,1.3);ctx.quadraticCurveTo(-.075,.09,-.92,0);
    ctx.quadraticCurveTo(-.075,-.09,0,-1.3);ctx.fill();ctx.restore()
  }
+ // The first colour is the zenith, the second is the horizon.
+ const skies=[
+   ['#030a35','#415ac5',167], // Lake of lanterns
+   ['#170532','#a467d9',259], // Wisteria falls
+   ['#01020b','#394679',197], // Observatory
+   ['#170314','#e24540',337], // Maple shrine
+   ['#031429','#008f9e',151], // Lighthouse
+   ['#2b0d46','#ff96ac',295], // Balloon valley
+   ['#001412','#17896c',121], // Firefly forest
+   ['#210d14','#e68132',12],  // Amber oasis
+   ['#060929','#4f47bf',219], // Crystal coast
+   ['#240723','#d64b98',310]  // Palace of clouds
+ ];
+ const landscape=n=>(n-1)%skies.length;
+ let current,upcoming;
+ function loadScene(index){
+   const image=new Image();
+   image.onload=()=>{if(current===image)paintLand()};
+   image.src='night-'+index+'.webp';
+   return image;
+ }
  function paintLand(){
    c.clearRect(0,0,w,h);
-   function grad(y,end,colors){
-    const g=c.createLinearGradient(0,y*h,0,end*h);
-    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
-   }
-   function fir(x,y,r){
-    c.beginPath();c.moveTo(x,y-r);
-    for(let s of [1,-1]){
-     for(let j=0;j<20;j++){
-       const i=s===1?j:19-j;
-       const k=(i+.3)/20,dx=s*r*(.013+.18*k)*(.55+rand()*.45);
-       c.lineTo(x+dx*(i%2?.54:1),y-r+r*k);
-       c.lineTo(x+dx*(i%2?.8:1.28),y-r+r*(k+.069*rand()));
-     }
-     if(s>0)c.lineTo(x,y)
-    }
-    c.fill();
-   }
-   function ridge(y,amp,phase,fill,trees){
-    const pts=[];
-    for(let i=0;i<=1050;i++){
-      const u=i/1050,v=u*10+phase;
-      const shape=.17*sin(4*v)+.12*sin(7.7*v)+.08*cos(13.3*v)+.037*cos(29*v)+.02*sin(88*v)+.04*rand();
-      pts.push([u*w,h*(y+amp*(shape+.39*sin(v)-Math.pow(Math.abs(u-.5)*2,3)))])
-    }
-    c.fillStyle=fill;c.beginPath();c.moveTo(0,h);for(const p of pts)c.lineTo(...p);
-    c.lineTo(w,h);c.fill();
-    if(trees)for(let i=0;i<1050;i+=1+Math.floor(rand()*3))fir(...pts[i],h*trees*(.14+.86*rand()));
-   }
-   ridge(.787,.107,1.28,grad(.63,.86,['#352974','#78509f']),0);
-   ridge(.832,.082,3.8,grad(.7,.87,['#251961','#563d95']),.016);
-   ridge(.862,.064,6.12,grad(.77,.87,['#181446','#2c2770']),.038);
-   c.fillStyle=grad(.868,1,['#906cca','#463b96','#181749','#0a0a28']);c.fillRect(0,.868*h,w,.14*h);
-   for(let i=0;i<850;i++){
-    const u=rand(),v=rand();c.fillStyle=i%3?'#d3c9ff27':'#21174e4a';
-    c.fillRect(w*u,h*(.868+.132*v),(.001+.02*rand())*w,rand()*1.7)
-   }
-   for(let s of [-1,1]){
-    c.save();if(s<0){c.translate(w,0);c.scale(-1,1)}
-    for(let j=0;j<2;j++){
-     c.fillStyle=j?'#070821':'#100f3e';
-     const length=w*(j?.187:.268),base=j?.997:.925;
-     c.beginPath();c.moveTo(0,h*1.1);c.lineTo(0,h*.75)
-     for(let i=0;i<120;i++){
-       let u=i/120,x=length*u,y=h*(base-.14*(1-u)**1.5+.003*rand());
-       c.lineTo(x,y)
-     }
-     c.lineTo(length*1.24,h*(base+.007));c.lineTo(0,h*(base+.018));c.fill();
-     for(let i=0;i<114;i++){
-       let u=rand();
-       fir(length*u,h*(base-.135*(1-u)**1.5),h*(.015+rand()*(j?.265:.128)*(1-u)))
-     }
-    }
-    c.restore()
+   if(!current?.naturalWidth)return;
+   // On a phone put the horizon in the open space behind Shirley.
+   // Widen the margins by compressing the empty centre behind the board.
+   const sw=current.naturalWidth,sh=current.naturalHeight;
+   const height=w<h?Math.max(.49*h,w*1.12):h;
+   const edge=Math.min(.35*w,.2*height*sw/sh);
+   const sx=Math.round(sw*.2);
+   c.drawImage(current,0,0,sx,sh,0,0,edge,height);
+   c.drawImage(current,sx,0,sw-2*sx,sh,edge,0,w-2*edge,height);
+   c.drawImage(current,sw-sx,0,sx,sh,w-edge,0,edge,height);
+   if(height<h){
+     const shade=c.createLinearGradient(0,.76*height,0,height);
+     shade.addColorStop(0,'transparent');shade.addColorStop(1,'#080620');
+     c.fillStyle=shade;c.fillRect(0,0,w,h);
    }
  }
  function setup(){
@@ -82,8 +64,17 @@ const Night=(()=>{
  }
  function change(n){
    if(level===n)return;
+   const index=landscape(n),[top,horizon,tint]=skies[index];
+   if(!level||landscape(level)!==index){
+     hills.parentElement.style.background='linear-gradient('+top+','+horizon+' 74%,#0a0526)';
+     current=upcoming?.index===index?upcoming.image:loadScene(index);
+     paintLand();
+     // Only keep the next scene warm, ready for the level-up flash.
+     const next=landscape(n+1);
+     upcoming={index:next,image:loadScene(next)};
+   }
    level=n;
-   const hue=(n-1)*113%360;
+   const hue=tint-165;
    ribbons=[165,268,187].map((v,i)=>{
     const ray=document.createElement('canvas');ray.width=2;ray.height=420;
     const k=ray.getContext('2d'),g=k.createLinearGradient(0,0,0,420);

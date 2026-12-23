@@ -88,7 +88,7 @@ const Guide=(()=>{
    action.hidden=!label;
    action.textContent=label||'';
    skip.hidden=n===4;
-   $('main').inert=n>2;
+   $('.play').inert=n>2;
    for(const el of cells)el.classList.remove('target');
    if(n===1)for(const x of [3,4])cells[24+x].classList.add('target');
    if(n===2)for(const x of [1,2,3])cells[30+x].classList.add('target');
@@ -118,7 +118,7 @@ const Guide=(()=>{
      skipRequested=true;skip.disabled=true;skip.textContent='Skipping…';return;
    }
    cancel();clearAim();fx.replaceChildren();
-   panel.hidden=true;root.classList.remove('teaching');$('main').inert=false;
+   panel.hidden=true;root.classList.remove('teaching');$('.play').inert=false;
    state=practice.state;best=practice.best;practice=null;
    busy=false;
    try{localStorage.setItem(key,'yes')}catch{}

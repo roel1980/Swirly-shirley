@@ -343,10 +343,11 @@ async function advance(){
 }
 function gameOver(){
   $('#info').textContent='Level '+state.level+' · Score '+fmt(state.score)+' · Best '+fmt(best);
+  modal.append($('#music'));
   modal.showModal();
 }
 $('#restart').onclick=()=>{
-  Sfx.unlock();state=Game.start();save();modal.close();fx.replaceChildren();draw()
+  Sfx.unlock();state=Game.start();save();modal.close();$('main').append($('#music'));fx.replaceChildren();draw()
 };
 modal.oncancel=e=>e.preventDefault();
 function enterBoard(){

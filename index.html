@@ -13,16 +13,17 @@
 <link rel="apple-touch-icon" sizes="152x152" href="./apple-touch-icon-152.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./mira-icon.png">
 <link rel="preload" href="lora.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <link rel="stylesheet" href="intro.css?v=17">
 <link rel="preload" href="shirley.webp" as="image">
 <link rel="preload" href="mira-m.webp?v=11" as="image">
 <link rel="preload" href="mira-h.webp?v=10" as="image">
 <link rel="preload" href="mira-b.webp" as="image">
 <link rel="preload" href="mira-f.webp" as="image">
+<link rel="preload" as="image" href="night-0.webp">
 </head>
 <body class="atTitle">
-<div class="sky" aria-hidden="true"><canvas id="curtain"></canvas><canvas id="stars"></canvas><canvas id="hills"></canvas></div>
+<div class="sky" aria-hidden="true"><canvas id="hills"></canvas><canvas id="curtain"></canvas><canvas id="stars"></canvas></div>
 <svg width="0" height="0" class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
 <linearGradient id="gold" x2="0.16" y2="1">
  <stop stop-color="#fff9bf"/><stop offset=".18" stop-color="#ffce72"/><stop offset=".35" stop-color="#c47534"/><stop offset=".55" stop-color="#ffdf91"/><stop offset=".74" stop-color="#fff3ab"/><stop offset="1" stop-color="#bf6724"/>
@@ -127,12 +128,19 @@
  <label>Next</label><div id="upcoming" role="img"></div>
 </section>
 <div id="tip" class="sr" role="status"></div>
+<button type="button" id="music" aria-label="Mute music">
+ <span><svg viewBox="0 0 24 24" aria-hidden="true">
+  <path fill="currentColor" d="M7 5 20 2v14a3.7 3 0 1 1-2-2.7V7L9 9v9a3.7 3 0 1 1-2-2.7Z"/>
+  <path class="slash" d="M3 3 21 21" stroke="#29194c" stroke-width="5"/>
+  <path class="slash" d="M3 3 21 21" stroke="#fff4c4" stroke-width="2.4" stroke-linecap="round"/>
+ </svg></span>
+</button>
 </main>
 <div id="flash" hidden><canvas></canvas><div id="newLevel" role="status"></div></div>
 <dialog id="modal" aria-labelledby="title">
 <h2 id="title">Game over</h2>
 <p id="info"></p><button id="restart">Play again</button>
 </dialog>
-<script src="game.js?v=17"></script><script src="marbles.js?v=7"></script><script src="crystals.js?v=9"></script><script src="fireworks.js?v=8"></script><script src="mira.js?v=14"></script><script src="night.js?v=14"></script><script src="cues.js?v=13"></script><script src="sfx.js?v=14"></script><script src="play.js?v=17"></script>
-<script src="intro.js?v=17"></script>
+<script src="game.js?v=17"></script><script src="marbles.js?v=7"></script><script src="crystals.js?v=9"></script><script src="fireworks.js?v=8"></script><script src="mira.js?v=14"></script><script src="night.js?v=18"></script><script src="cues.js?v=13"></script><script src="sfx.js?v=18"></script><script src="play.js?v=18"></script>
+<script src="intro.js?v=18"></script>
 </body></html>
