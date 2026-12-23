@@ -148,8 +148,9 @@ h2{font:700 2rem Lora,serif;color:var(--cream);margin:0}
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
 
 #music{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;background:transparent;display:grid;place-items:center;z-index:3}
-#music span{display:grid;place-items:center;width:36px;height:36px;background:radial-gradient(circle at 45% 20%,#59348a,#170e3a 84%) padding-box,var(--gold) border-box;border:2px solid transparent;color:#ffeaab;border-radius:50%;box-shadow:0 2px 0 #773f40,0 3px 6px #03002199}
+#music span{pointer-events:none;display:grid;place-items:center;width:36px;height:36px;background:radial-gradient(circle at 45% 20%,#59348a,#170e3a 84%) padding-box,var(--gold) border-box;border:2px solid transparent;color:#ffeaab;border-radius:50%;box-shadow:0 2px 0 #773f40,0 3px 6px #03002199}
 #music svg{width:21px;height:21px}
+#music.muted span{background:linear-gradient(#2c2248,#120d28) padding-box,var(--gold) border-box;color:#c3b9dd}
 #music:active span{transform:translateY(2px)}
 #music:not(.muted) .slash{display:none}
 .portraitMode main #music{position:static;grid-area:1/3}

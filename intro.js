@@ -59,11 +59,17 @@ const Title=(()=>{
    requestAnimationFrame(frame);
  }
  layout();addEventListener('resize',layout);requestAnimationFrame(frame);
+ Sfx.autoplay();
+ // A tap anywhere on the artwork can enable sound before Play.
+ splash.addEventListener('click',e=>{
+   if(!finished&&!e.target.closest('button'))Sfx.unlock();
+ });
  function leave(){
    if(finished)return;
    finished=true;
    removeEventListener('resize',layout);
    Sfx.unlock();Sfx.play('bloom',{gain:.7});
+   $('main').append($('#music'));
    splash.inert=true;root.classList.remove('atTitle');$('main').inert=false;
    animate(splash,[{opacity:1},{opacity:0}],320).then(()=>{splash.hidden=true;canvas.width=1;canvas.height=1});
  }

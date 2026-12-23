@@ -1,5 +1,5 @@
 'use strict';
-// Load before the first move. Only a player gesture opens the audio output.
+// Music and game effects share a context but use independent outputs.
 const Sfx=(()=>{
   let ctx,master,bank,loading,primed=false;
   const download=()=>fetch('chimes.wav?v=13').then(r=>{
@@ -8,66 +8,97 @@ const Sfx=(()=>{
   }).catch(()=>null);
   let bytes=download();
   const button=document.getElementById('music'),preference='shirley.music';
-  let muted=false,musicGain,fetching=false,retryAfter=0;
+  const loopStart=.6,period=90;
+  let muted=false,track,voice,offset=0,fetching=false,retryAfter=0,leaving=false;
   try{muted=localStorage.getItem(preference)==='off'}catch{}
-  function mix(){
-    button.classList.toggle('muted',muted);
-    button.title=muted?'Play music':'Mute music';
+  function updateButton(){
+    const enabled=!muted&&ctx?.state==='running'&&!retryAfter;
+    button.classList.toggle('muted',!enabled);
+    button.title=enabled?'Mute music':'Play music';
     button.setAttribute('aria-label',button.title);
-    if(!musicGain)return;
-    const gain=musicGain.gain,t=ctx.currentTime;
-    gain.cancelScheduledValues(t);
-    const silent=muted||document.hidden;
-    gain.setTargetAtTime(silent ? 0 : .16,t,silent ? .012 : .25);
+  }
+  function stopMusic(){
+    if(!voice)return;
+    const {source,volume,start}=voice;
+    offset=(offset+ctx.currentTime-start)%period;
+    voice=null;
+    // Remove the loop from the output, including in throttled web views.
+    source.stop();
+    source.disconnect();
+    volume.disconnect();
+  }
+  function sync(){
+    updateButton();
+    if(muted||document.hidden||leaving||ctx?.state!=='running'){
+      stopMusic();
+      return;
+    }
+    if(voice||!track)return;
+    const source=ctx.createBufferSource(),volume=ctx.createGain();
+    const start=ctx.currentTime;
+    source.buffer=track;
+    // Keep MP3 padding outside the seamless 90-second loop.
+    source.loop=true;
+    source.loopStart=loopStart;
+    source.loopEnd=loopStart+period;
+    volume.gain.value=0;
+    volume.gain.setTargetAtTime(.16,start,.18);
+    source.connect(volume);
+    volume.connect(ctx.destination);
+    source.start(start,loopStart+offset);
+    voice={source,volume,start};
   }
   async function music(){
-    if(muted||musicGain||fetching||performance.now()<retryAfter)return;
+    if(muted||track||fetching||performance.now()<retryAfter)return;
     fetching=true;
+    retryAfter=0;
     try{
       const response=await fetch('veil.mp3');
       if(!response.ok)throw Error('Missing music');
-      const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
-      // Matching handles on both sides keep encoder padding outside the loop.
-      const source=ctx.createBufferSource(),volume=ctx.createGain();
-      volume.gain.value=0;
-      source.buffer=buffer;
-      source.loop=true;
-      source.loopStart=.6;
-      source.loopEnd=90.6;
-      source.connect(volume);
-      volume.connect(ctx.destination);
-      source.start(0,source.loopStart);
-      musicGain=volume;mix();
+      track=await ctx.decodeAudioData(await response.arrayBuffer());
     }catch{retryAfter=performance.now()+10000}
-    finally{fetching=false}
+    finally{fetching=false;sync()}
   }
   button.onclick=()=>{
-    muted=!muted;
+    // If autoplay is blocked, the first press enables music.
+    muted=!button.classList.contains('muted');
     try{localStorage.setItem(preference,muted?'off':'on')}catch{}
-    mix();
     if(!muted){retryAfter=0;unlock()}
+    else sync();
   };
-  document.addEventListener('visibilitychange',()=>{
-    mix();
-    if(!document.hidden&&ctx)unlock();
+  window.addEventListener('storage',e=>{
+    if(e.key!==preference)return;
+    muted=e.newValue==='off';
+    if(muted)sync();else autoplay();
   });
-  mix();
-  function unlock(){
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)stopMusic();else autoplay();
+  });
+  window.addEventListener('pagehide',()=>{leaving=true;stopMusic()});
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted){leaving=false;autoplay()}
+  });
+  function autoplay(){
+    updateButton();
+    if(!muted&&!document.hidden&&!leaving)unlock(false);
+  }
+  function unlock(gesture=true){
     try{
       if(!ctx){
         ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+        ctx.onstatechange=sync;
         master=ctx.createGain();
         master.gain.value=.89;
         master.connect(ctx.destination);
       }
       if(ctx.state!=='running')ctx.resume().catch(()=>{});
-      if(!primed){
+      if(gesture&&!primed){
         const silent=ctx.createBufferSource();
         silent.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
         silent.connect(master);silent.start();
         primed=true;
       }
-      music();
+      music();sync();
       if(!loading&&!bank){
         bytes??=download();
         loading=bytes.then(data=>data?ctx.decodeAudioData(data):null)
@@ -99,5 +130,5 @@ const Sfx=(()=>{
     if(bank)start();
     else loading?.then(start);
   }
-  return {ready:bytes.then(()=>{}),unlock,play}
+  return {ready:bytes.then(()=>{}),autoplay,unlock,play}
 })();
