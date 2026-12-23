@@ -71,6 +71,7 @@ function tip(t,ms=0){
   if(ms)cancelTip=setTimeout(()=>{$('#tip').textContent=''},ms)
 }
 function draw(){
+  Sfx.level(state.level);
   pieces.replaceChildren();score(state.score);
   for(let x=0;x<6;x++){
     let col=state.b[x];

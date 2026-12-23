@@ -8,56 +8,110 @@ const Sfx=(()=>{
   }).catch(()=>null);
   let bytes=download();
   const button=document.getElementById('music'),preference='shirley.music';
-  const loopStart=.6,period=90;
-  let muted=false,track,voice,offset=0,fetching=false,retryAfter=0,leaving=false;
+  // The title uses Starlit Veil. Level 1 starts the rotating soundtrack.
+  // Match the perceived volume of the six masters.
+  const songs=[
+    ['cloud-skipping.mp3',.23],['pearl-tide.mp3',.24],
+    ['apricot-moon.mp3',.235],['firefly-waltz.mp3',.245],
+    ['honeylight.mp3',.225],['veil.mp3',.16]
+  ];
+  const loopStart=.6,period=90,fade=.18;
+  const cache=new Map(),tails=new Set();
+  let selected=songs.length-1,muted=false,voice,offset=0,retryAfter=0,leaving=false;
   try{muted=localStorage.getItem(preference)==='off'}catch{}
   function updateButton(){
-    const enabled=!muted&&ctx?.state==='running'&&!retryAfter;
+    const enabled=!muted&&ctx?.state==='running'&&(!!voice||!retryAfter);
     button.classList.toggle('muted',!enabled);
     button.title=enabled?'Mute music':'Play music';
     button.setAttribute('aria-label',button.title);
   }
-  function stopMusic(){
-    if(!voice)return;
-    const {source,volume,start}=voice;
-    offset=(offset+ctx.currentTime-start)%period;
-    voice=null;
-    // Remove the loop from the output, including in throttled web views.
-    source.stop();
-    source.disconnect();
-    volume.disconnect();
+  function disconnect(v){
+    v.source.disconnect();
+    v.volume.disconnect();
+    tails.delete(v);
   }
-  function sync(){
-    updateButton();
-    if(muted||document.hidden||leaving||ctx?.state!=='running'){
-      stopMusic();
-      return;
+  function stopMusic(){
+    // Silence both sides of a transition immediately, including on page hide.
+    for(const tail of tails){
+      tail.source.stop();
+      disconnect(tail);
     }
-    if(voice||!track)return;
-    const source=ctx.createBufferSource(),volume=ctx.createGain();
+    if(!voice)return;
+    if(voice.index===selected)offset=(offset+ctx.currentTime-voice.start)%period;
+    voice.source.stop();
+    disconnect(voice);
+    voice=null;
+  }
+  function crossfade(buffer){
     const start=ctx.currentTime;
-    source.buffer=track;
-    // Keep MP3 padding outside the seamless 90-second loop.
+    const source=ctx.createBufferSource(),volume=ctx.createGain();
+    const gain=songs[selected][1];
+    source.buffer=buffer;
+    // Keep MP3 padding outside each 90-second loop.
     source.loop=true;
     source.loopStart=loopStart;
     source.loopEnd=loopStart+period;
-    volume.gain.value=0;
-    volume.gain.setTargetAtTime(.16,start,.18);
+    volume.gain.setValueAtTime(0,start);
+    volume.gain.linearRampToValueAtTime(gain,start+fade);
     source.connect(volume);
     volume.connect(ctx.destination);
     source.start(start,loopStart+offset);
-    voice={source,volume,start};
+    if(voice){
+      const old=voice,level=old.volume.gain;
+      const currentGain=old.gain*Math.min(1,(start-old.start)/fade);
+      level.cancelScheduledValues(start);
+      level.setValueAtTime(currentGain,start);
+      level.linearRampToValueAtTime(0,start+fade);
+      tails.add(old);
+      old.source.onended=()=>disconnect(old);
+      old.source.stop(start+fade);
+    }
+    voice={source,volume,start,gain,index:selected};
   }
-  async function music(){
-    if(muted||track||fetching||performance.now()<retryAfter)return;
-    fetching=true;
-    retryAfter=0;
+  async function load(index){
+    if(cache.has(index))return;
+    const entry={};
+    cache.set(index,entry);
     try{
-      const response=await fetch('veil.mp3');
+      const response=await fetch(songs[index][0]);
       if(!response.ok)throw Error('Missing music');
-      track=await ctx.decodeAudioData(await response.arrayBuffer());
-    }catch{retryAfter=performance.now()+10000}
-    finally{fetching=false;sync()}
+      const data=await response.arrayBuffer();
+      if(cache.get(index)!==entry)return;
+      entry.buffer=await ctx.decodeAudioData(data);
+    }catch{
+      if(cache.get(index)!==entry)return;
+      cache.delete(index);
+      if(index===selected){retryAfter=performance.now()+10000;updateButton()}
+      return;
+    }
+    // A slow download from an earlier level must never replace the new song.
+    if(cache.get(index)===entry&&index===selected)sync();
+  }
+  function sync(){
+    if(muted||document.hidden||leaving||!ctx){
+      stopMusic();updateButton();return;
+    }
+    const buffer=cache.get(selected)?.buffer;
+    if(!buffer&&performance.now()>=retryAfter){
+      retryAfter=0;load(selected);
+    }
+    if(ctx.state!=='running')stopMusic();
+    else if(buffer&&voice?.index!==selected){
+      crossfade(buffer);
+      load((selected+1)%songs.length);
+    }
+    updateButton();
+  }
+  function level(number){
+    const index=(number-1)%songs.length;
+    if(index===selected)return;
+    selected=index;
+    offset=retryAfter=0;
+    // Retain only the current level and the next one on mobile devices.
+    for(const k of cache.keys()){
+      if(k!==selected&&k!==(selected+1)%songs.length)cache.delete(k);
+    }
+    sync();
   }
   button.onclick=()=>{
     // If autoplay is blocked, the first press enables music.
@@ -98,7 +152,7 @@ const Sfx=(()=>{
         silent.connect(master);silent.start();
         primed=true;
       }
-      music();sync();
+      sync();
       if(!loading&&!bank){
         bytes??=download();
         loading=bytes.then(data=>data?ctx.decodeAudioData(data):null)
@@ -130,5 +184,5 @@ const Sfx=(()=>{
     if(bank)start();
     else loading?.then(start);
   }
-  return {ready:bytes.then(()=>{}),autoplay,unlock,play}
+  return {ready:bytes.then(()=>{}),autoplay,unlock,play,level}
 })();
