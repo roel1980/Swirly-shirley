@@ -19,21 +19,17 @@ function resize(){
 resize();addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
 let state=Game.start(),best=0,busy=false,pointer=null,aim=-1,cancelTip=0;
-let mode=new URLSearchParams(location.search).get('mode')==='flow'?'flow':'classic';
-const saveKey=()=>mode==='flow'?'gemix.duo.flow':'gemix.duo';
+// Keep existing Flow progress, including games launched via the old URL.
+const saveKey='gemix.duo.flow';
 function loadGame(){
   try{
-    const prev=JSON.parse(localStorage.getItem(saveKey()));
+    const prev=JSON.parse(localStorage.getItem(saveKey));
     if(prev){state=Game.restore(prev.state);best=prev.best;if(state!==prev.state)save()}
-    else if(mode==='classic'){
-      const old=JSON.parse(localStorage.getItem('gemix.v3')||localStorage.getItem('gemix.v2'));
-      if(old){best=old.best||0}
-    }
   }catch{}
 }
 function save(){
   if(root.classList.contains("teaching"))return;
-  try{localStorage.setItem(saveKey(),JSON.stringify({state,best:Math.max(state.score,best)}))}catch{}
+  try{localStorage.setItem(saveKey,JSON.stringify({state,best:Math.max(state.score,best)}))}catch{}
 }
 const cells=[],buttons=[];
 for(let i=0;i<48;i++){
@@ -182,8 +178,8 @@ function burst(x,y,t,count=12){
     animate(el,[{transform:'scale(1.3)'},{transform:translate(r*Math.sin(a),r*Math.cos(a))+' scale(.1)',opacity:0}],300+Math.random()*180).then(()=>el.remove())
   }
 }
-function popup(x,y,text,chain=1){
-  const el=document.createElement('div');el.className='pop'+(chain>1?' combo':'');
+function popup(x,y,text,chain=1,bomb=false){
+  const el=document.createElement('div');el.className='pop'+(bomb?' jackpot':chain>1?' combo':'');
   el.textContent=text;fx.append(el);
   el.style.left=(x+.5)*100/6+'%';el.style.top=(7.5-y)*100/8+'%';
   const r=fx.getBoundingClientRect(),origin=r.left+r.width*(x+.5)/6;
@@ -221,7 +217,7 @@ async function settle(b){
   await Promise.all(animations)
 }
 async function show(step,held,last){
-  const {kind,b,x,y,t,id,chain,points}=step;
+  const {kind,b,x,y,t,id,chain,points,factor}=step;
   if(kind==='duo'){
     await Promise.all(step.drops.map(async (d,i)=>{
       const el=piece(d.t,d.x,d.y,d.id);el.classList.add('live');
@@ -252,7 +248,7 @@ async function show(step,held,last){
     await settle(b);
     burst(x,y,t);
     core.innerHTML=t===5 ? stone(t,id) : vortex(t,id);
-    score(step.score);popup(x,y,(chain>1?chain+'×  ':'')+'+'+fmt(points),chain);
+    score(step.score);popup(x,y,factor+'×  +'+fmt(points),chain);
     if(!reduced.matches||last){
       const rate=2**([0,3,5,7][chain-1]/12);
       Sfx.play('bloom',{x,rate,gain:first?1:.78});
@@ -285,7 +281,7 @@ async function show(step,held,last){
       pulse(.90,1.18,2,13),pulse(.96,.97,1,3),pulse(1,1.2,2.1,14)
     ],790,'linear');
     Sfx.play('burst',{x});
-    popup(x,y,'+'+fmt(points));score(step.score);
+    popup(x,y,'★ '+factor+'×  +'+fmt(points),factor,true);score(step.score);
     const glitter=reduced.matches?Promise.resolve():Stardust.scatter(step,colors,fx);
     await Promise.all(step.cells.map(async cell=>{
       const el=node(cell.id);
@@ -307,7 +303,7 @@ async function play(x){
   if(busy||modal.open||state.over||state.won)return;
   clearAim();
   if(Guide.active())return Guide.drop(x);
-  const plan=Game.move(state,x,mode);
+  const plan=Game.move(state,x);
   if(!plan){
     Mira.aim(x+.5,false);tip('Choose a column with gems',1600);
     animate($('.offering'),[{transform:'translateX(0)'},{transform:'translateX(-2.5%)'},{transform:'translateX(2.5%)'},{transform:'translateX(0)'}],180);
@@ -346,7 +342,7 @@ async function advance(){
   busy=false;
 }
 function gameOver(){
-  $('#info').textContent=(mode==='flow'?'Flow':'Classic')+' · Level '+state.level+' · Score '+fmt(state.score)+' · Best '+fmt(best);
+  $('#info').textContent='Level '+state.level+' · Score '+fmt(state.score)+' · Best '+fmt(best);
   modal.showModal();
 }
 $('#restart').onclick=()=>{

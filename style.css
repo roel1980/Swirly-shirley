@@ -80,6 +80,7 @@ canvas[data-marble="plasma"]:not([data-painted]){background-image:url('plasma.pn
 .piece.live{z-index:5}
 .pop{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);font:700 calc(.53 * var(--u))/1 Nunito,sans-serif;letter-spacing:-.03em;color:#fff4ab;paint-order:stroke fill;-webkit-text-stroke:.13em #532069;text-shadow:0 .09em .02em #68124a,0 0 .4em #ff9024;will-change:transform,opacity}
 .pop.combo{color:#c3fffb}
+.pop.jackpot{color:#fff7c0;font-size:calc(.6 * var(--u));-webkit-text-stroke:.13em #8d176a;text-shadow:0 .09em .08em #570038,0 0 .28em #ffae21}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .panel,dialog{background:radial-gradient(ellipse at 50% 0,#452778,#27184c 52%,#130e33) padding-box,var(--gold) border-box;border:3px solid transparent;box-shadow:inset 0 0 0 2px #4f1d44,inset 0 0 18px #301752,0 3px 0 #6b3542,0 5px 0 #200c3d,0 8px 26px #05052a9c}
 .panel{grid-row:1;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.19em;font-size:var(--side);width:3.18em;border-radius:.32em;padding:.44em .12em .36em;transform:translateY(.37em)}

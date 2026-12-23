@@ -81,7 +81,7 @@ const Game = (() => {
   }
 
   const clone=b=>b.map(c=>c.slice());
-  function move(s,x,mode='classic'){
+  function move(s,x){
     if(s.over||s.won||!Number.isInteger(x)||x<0||x>=W)return null;
     let b=clone(s.b),y=b[x].length,duo=current(s);
     if(y>=H||(!duo&&!y)||(duo&&(x+1>=W||b[x+1].length>=H)))return null;
@@ -103,7 +103,11 @@ const Game = (() => {
       while(cells.length){
         const old=cells[0].t,startY=y;
         chain++;
-        const points=10*cells.length*cells.length*chain;
+        // Each turn starts at 1x and doubles after each evolution.
+        // Count only gems pulled off the board, never the centre twice.
+        const factor=2**(chain-1);
+        const absorbed=cells.filter(o=>o.id!==id).length;
+        const points=(50+5*(absorbed-1))*factor;
         n.score+=points;
         const ids=new Set(cells.map(o=>o.id));
         // Compact ALL columns before the next colour is revealed. A gem
@@ -112,11 +116,11 @@ const Game = (() => {
         y=b[x].length;
         b[x].push({id,t:old+1});
         const linked=old===4?[]:group(b,x,y);
-        // The centre is included in linked. Flow needs a real neighbour;
+        // The centre is included in linked. A real neighbour is needed;
         // the centre alone must never trigger the next evolution.
         const neighbours=linked.filter(o=>o.id!==id);
-        const continues=neighbours.length>=(mode==='flow'?1:3);
-        frame('merge',{x,y,startY,chain,cells,id,t:old+1,points,continues,
+        const continues=neighbours.length>0;
+        frame('merge',{x,y,startY,chain,factor,cells,id,t:old+1,points,continues,
           targets:continues?neighbours:[]});
         cells=continues?linked:[];
         if(old===4){
@@ -128,9 +132,9 @@ const Game = (() => {
           }
           const targets=new Set(hit.map(o=>o.id));
           b=b.map(c=>c.filter(o=>!targets.has(o.id)));
-          const bonus=500+50*(hit.length-1);
+          const bonus=300*factor;
           n.score+=bonus;
-          frame('bomb',{x,y,id,cells:hit,points:bonus});break;
+          frame('bomb',{x,y,id,factor,cells:hit,points:bonus});break;
         }
       }
       n.turn=0;Object.assign(n,deal(remaining(s)));

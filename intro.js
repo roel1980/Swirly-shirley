@@ -35,20 +35,6 @@ const Title=(()=>{
    }
    ctx.globalAlpha=1;
  }
- const choices=[...document.querySelectorAll('#modes button')];
- function select(value){
-   mode=value;
-   for(const button of choices)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
-   $('#rule').textContent=mode==='flow'?'One matching neighbour keeps the swirl going.':'Chain with 4 gems, including the swirl.';
- }
- select(mode);
- for(const button of choices)button.onclick=()=>{
-   select(button.dataset.mode);
-   const url=new URL(location.href);
-   if(mode==='flow')url.searchParams.set('mode','flow');
-   else url.searchParams.delete('mode');
-   try{history.replaceState(null,'',url)}catch{}
- };
  const start=performance.now(),assets=[$('#village'),$('#wordmark'),orb.firstElementChild];
  const jobs=assets.map(img=>img.decode());
  jobs.push(document.fonts.load('700 26px Lora'),document.fonts.load('700 16px Nunito'),Mira.ready,Sfx.ready);
@@ -86,13 +72,13 @@ const Title=(()=>{
 
 // A short, isolated practice round. No progress from this board is persisted.
 const Guide=(()=>{
- const key=()=>mode==='flow'?'shirley.tutorial.flow.1':'shirley.tutorial.1',panel=$('#lesson'),action=$('#proceed'),skip=$('#skip');
+ const key='shirley.tutorial.flow.1',panel=$('#lesson'),action=$('#proceed'),skip=$('#skip');
  let practice=null,step=0,skipRequested=false,remaining=[],inMotion=false;
  const active=()=>practice!==null;
  const canAim=()=>!active()||step===1||step===2;
  const ladder=$('#ladder');
  ladder.innerHTML=['still-1','still-2','still-3','still-4','plasma'].map(file=>'<img alt="" src="'+file+'.png">').join('<span>›</span>');
- function seen(){try{return localStorage.getItem(key())==='yes'}catch{return false}}
+ function seen(){try{return localStorage.getItem(key)==='yes'}catch{return false}}
  function lesson(n,title,advice,label){
    step=n;
    $('#chapter').textContent=n+' / 4';
@@ -110,22 +96,16 @@ const Guide=(()=>{
    resize();
    if(label)action.focus({preventScroll:true});
  }
- function start(force){
+ function start(){
    Title.leave();loadGame();
-   if(!force&&seen()){enterBoard();return}
+   if(seen()){enterBoard();return}
    practice={state,best};
    best=0;
    state=Game.start();
    state.id=0;
-   state.b=[[3,1],[1,4,3,2,1],[2,4,3,2,1],[1,4,3,2],[2,4,3,2],[2,1]]
+   // All three practice landings reach the same single red square.
+   state.b=[[3,1],[1,4,3,1,1],[2,4,3,2,1],[1,4,3,1],[2,4,3,3],[2,1]]
      .map(c=>c.map(t=>({t,id:++state.id})));
-   if(mode==='flow'){
-     // Every marked drop reaches the same single square. Landing in
-     // the middle touches it below, the other two touch it sideways.
-     state.b[1][3].t=1;
-     state.b[3][3].t=1;
-     state.b[4][3].t=3;
-   }
    state.turn=2;state.q[2]=[1,3];
    root.classList.add('teaching');
    panel.hidden=false;
@@ -141,7 +121,7 @@ const Guide=(()=>{
    panel.hidden=true;root.classList.remove('teaching');$('main').inert=false;
    state=practice.state;best=practice.best;practice=null;
    busy=false;
-   try{localStorage.setItem(key(),'yes')}catch{}
+   try{localStorage.setItem(key,'yes')}catch{}
    resize();Mira.aim(3,false);
    enterBoard();
  }
@@ -170,19 +150,17 @@ const Guide=(()=>{
      animate($('#lessonTitle'),[{opacity:.4},{opacity:1}],330);
      resize();return
    }
-   const plan=Game.move(state,x,mode);
+   const plan=Game.move(state,x);
    Sfx.unlock();
    state=plan.next;
    if(step===1){
      if(!await run(plan.steps,x))return;
      draw();
-     lesson(2,'Use the swirl','Every 3 pairs, you get a whirlpool. Drop it on a marked triangle. It pulls in matching gems that touch along an edge.');
+     lesson(2,'Use the swirl','Every 3 pairs, you get a whirlpool. Drop it on a marked triangle. The gem below sets the shape. All matching gems connected by edges swirl in.');
    }else{
      remaining=plan.steps.slice(2);
      if(!await run(plan.steps.slice(0,2),x))return;
-     lesson(3,'Chain reaction',mode==='flow'
-       ? 'Once the gems settle, one matching neighbour is enough! The swirl pulls in the whole group connected by edges.'
-       : 'See the square inside? It needs 3 more connected squares to keep spinning. A rainbow bomb clears a 3 × 3 area.','Watch the chain');
+     lesson(3,'Chain reaction','Once the gems settle, one matching neighbour keeps the chain going. Each step doubles your multiplier, up to 8×. The rainbow bomb pays the most!','Watch the chain');
    }
  }
  action.onclick=async()=>{
@@ -191,10 +169,9 @@ const Guide=(()=>{
    if(step!==3)return;
    Sfx.unlock();
    if(!await run(remaining))return;
-   lesson(4,'Fill the bar','Big groups and chains earn more points. Fill the bar or clear the board to level up. If a gem lands in the top row, it’s game over.','Play');
+   lesson(4,'Fill the bar','A rainbow bomb clears a 3 × 3 area. Fill the bar or clear the board to level up. Keep the top row empty to stay in the game.','Play');
  };
  skip.onclick=finish;
- $('#playGame').onclick=()=>start(false);
- $('#learn').onclick=()=>start(true);
+ $('#playGame').onclick=start;
  return {active,drop,canAim}
 })();
