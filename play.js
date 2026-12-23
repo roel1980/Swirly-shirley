@@ -19,15 +19,22 @@ function resize(){
 resize();addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
 let state=Game.start(),best=0,busy=false,pointer=null,aim=-1,cancelTip=0;
-try{
-  const prev=JSON.parse(localStorage.getItem('gemix.duo'));
-  if(prev){state=Game.restore(prev.state);best=prev.best;if(state!==prev.state)save()}
-  else{
-    const old=JSON.parse(localStorage.getItem('gemix.v3')||localStorage.getItem('gemix.v2'));
-    if(old){best=old.best||0}
-  }
-}catch{}
-function save(){if(root.classList.contains("teaching"))return;try{localStorage.setItem('gemix.duo',JSON.stringify({state,best:Math.max(state.score,best)}))}catch{}}
+let mode=new URLSearchParams(location.search).get('mode')==='flow'?'flow':'classic';
+const saveKey=()=>mode==='flow'?'gemix.duo.flow':'gemix.duo';
+function loadGame(){
+  try{
+    const prev=JSON.parse(localStorage.getItem(saveKey()));
+    if(prev){state=Game.restore(prev.state);best=prev.best;if(state!==prev.state)save()}
+    else if(mode==='classic'){
+      const old=JSON.parse(localStorage.getItem('gemix.v3')||localStorage.getItem('gemix.v2'));
+      if(old){best=old.best||0}
+    }
+  }catch{}
+}
+function save(){
+  if(root.classList.contains("teaching"))return;
+  try{localStorage.setItem(saveKey(),JSON.stringify({state,best:Math.max(state.score,best)}))}catch{}
+}
 const cells=[],buttons=[];
 for(let i=0;i<48;i++){
   const el=document.createElement('i');if((i+i%12/6|0)%2)el.className='alt';$('#cells').append(el);
@@ -239,16 +246,20 @@ async function show(step,held,last){
       const el=node(v.id),a=x-v.x,d=v.y-cy;
       return animate(el,[{transform:'scale(1)'},{transform:translate(a*.46+d*.25,d*.46-a*.25)+' scale(.84) rotate(130deg)',offset:.53},{transform:translate(a,d)+' scale(.08) rotate(390deg)',opacity:.4}],duration,'ease-in-out',stagger(i)).then(()=>el.remove())
     }));
-    burst(x,cy,t);
+    // Show an uncoloured whirlpool until the entire board is at rest.
+    // The next colour and its connected neighbours appear together.
+    core.innerHTML=stone(0);
+    await settle(b);
+    burst(x,y,t);
     core.innerHTML=t===5 ? stone(t,id) : vortex(t,id);
-    score(step.score);popup(x,cy,(chain>1?chain+'×  ':'')+'+'+fmt(points),chain);
+    score(step.score);popup(x,y,(chain>1?chain+'×  ':'')+'+'+fmt(points),chain);
     if(!reduced.matches||last){
       const rate=2**([0,3,5,7][chain-1]/12);
       Sfx.play('bloom',{x,rate,gain:first?1:.78});
       if(!first)Sfx.play('chain',{x,rate,delay:.055,gain:.85});
     }
+    for(const v of step.targets)node(v.id).classList.add('hot');
     await animate(core,[{transform:'scale(.16) rotate(-70deg)'},{transform:'scale(1.36)',offset:.64},{transform:'scale(1)'}],240);
-    await settle(b);
     if(t<5&&!step.continues){
       // Release a dormant gem. A continuing vortex keeps its centre stone,
       // including while the tutorial waits for the player.
@@ -296,7 +307,7 @@ async function play(x){
   if(busy||modal.open||state.over||state.won)return;
   clearAim();
   if(Guide.active())return Guide.drop(x);
-  const plan=Game.move(state,x);
+  const plan=Game.move(state,x,mode);
   if(!plan){
     Mira.aim(x+.5,false);tip('Choose a column with gems',1600);
     animate($('.offering'),[{transform:'translateX(0)'},{transform:'translateX(-2.5%)'},{transform:'translateX(2.5%)'},{transform:'translateX(0)'}],180);
@@ -335,7 +346,7 @@ async function advance(){
   busy=false;
 }
 function gameOver(){
-  $('#info').textContent='Level '+state.level+' · Score '+fmt(state.score)+' · Best '+fmt(best);
+  $('#info').textContent=(mode==='flow'?'Flow':'Classic')+' · Level '+state.level+' · Score '+fmt(state.score)+' · Best '+fmt(best);
   modal.showModal();
 }
 $('#restart').onclick=()=>{

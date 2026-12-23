@@ -60,27 +60,28 @@ const Game = (() => {
     if(!s.won)return s;
     return make(s.level+1,s.score,Math.max(0,s.progress-target(s.level)),remaining(s));
   }
-  function group(b,x,y,landing=false){
-    // The stone beneath a fresh whirlpool selects the colour. The landing
-    // cell connects every matching branch but scores no points itself.
-    const t=b[x]?.[landing ? y-1 : y]?.t;
+  // Every pull uses the same edge-only flood fill. Multiple arms can
+  // connect through the landing cell, even if the space below an arm
+  // contains a different colour. Each real gem is counted exactly once.
+  function connected(b,t,seeds){
     if(!t)return [];
     const seen=new Set(),out=[];
-    function add(i,j){
-      const o=b[i]?.[j];
-      if(o?.t===t&&!seen.has(o.id)){seen.add(o.id);out.push({x:i,y:j,...o})}
+    function add(x,y){
+      const o=b[x]?.[y];
+      if(o?.t===t&&!seen.has(o.id)){seen.add(o.id);out.push({x,y,...o})}
     }
-    function neighbours(i,j){
-      add(i,j-1);add(i-1,j);add(i+1,j);add(i,j+1);
-    }
-    if(landing)neighbours(x,y);
-    else add(x,y);
-    for(const a of out)neighbours(a.x,a.y);
+    for(const {x,y} of seeds)add(x,y);
+    for(const {x,y} of out){add(x,y-1);add(x-1,y);add(x+1,y);add(x,y+1)}
     return out;
   }
-  const whirlpoolGroup=(b,x)=>group(b,x,b[x].length,true);
+  const group=(b,x,y)=>connected(b,b[x]?.[y]?.t,[{x,y}]);
+  function whirlpoolGroup(b,x){
+    const y=b[x].length;
+    return connected(b,b[x][y-1]?.t,[{x,y:y-1},{x:x-1,y},{x:x+1,y}]);
+  }
+
   const clone=b=>b.map(c=>c.slice());
-  function move(s,x){
+  function move(s,x,mode='classic'){
     if(s.over||s.won||!Number.isInteger(x)||x<0||x>=W)return null;
     let b=clone(s.b),y=b[x].length,duo=current(s);
     if(y>=H||(!duo&&!y)||(duo&&(x+1>=W||b[x+1].length>=H)))return null;
@@ -98,20 +99,26 @@ const Game = (() => {
       n.over=drops.some(d=>d.y===H-1);
     }else{
       frame('swirl',{x,y,id,t:0});
-      let chain=0;
-      while(true){
-        const cells=chain ? group(b,x,y) : whirlpoolGroup(b,x);
-        if(chain&&cells.length<4)break;
-        if(chain)steps.at(-1).continues=true;
-        const old=cells[0].t;chain++;
+      let chain=0,cells=whirlpoolGroup(b,x);
+      while(cells.length){
+        const old=cells[0].t,startY=y;
+        chain++;
         const points=10*cells.length*cells.length*chain;
         n.score+=points;
         const ids=new Set(cells.map(o=>o.id));
-        const startY=y;
-        b=b.map(c=>c.filter(o=>!ids.has(o.id)));
+        // Compact ALL columns before the next colour is revealed. A gem
+        // alongside the falling vortex only counts if still linked at rest.
+        b=b.map(col=>col.filter(o=>!ids.has(o.id)));
         y=b[x].length;
         b[x].push({id,t:old+1});
-        frame('merge',{x,y,startY,chain,cells,id,t:old+1,points,continues:false});
+        const linked=old===4?[]:group(b,x,y);
+        // The centre is included in linked. Flow needs a real neighbour;
+        // the centre alone must never trigger the next evolution.
+        const neighbours=linked.filter(o=>o.id!==id);
+        const continues=neighbours.length>=(mode==='flow'?1:3);
+        frame('merge',{x,y,startY,chain,cells,id,t:old+1,points,continues,
+          targets:continues?neighbours:[]});
+        cells=continues?linked:[];
         if(old===4){
           const hit=[];
           for(let i=Math.max(0,x-1);i<=Math.min(W-1,x+1);i++){

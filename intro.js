@@ -35,6 +35,20 @@ const Title=(()=>{
    }
    ctx.globalAlpha=1;
  }
+ const choices=[...document.querySelectorAll('#modes button')];
+ function select(value){
+   mode=value;
+   for(const button of choices)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+   $('#rule').textContent=mode==='flow'?'One matching neighbour keeps the swirl going.':'Chain with 4 gems, including the swirl.';
+ }
+ select(mode);
+ for(const button of choices)button.onclick=()=>{
+   select(button.dataset.mode);
+   const url=new URL(location.href);
+   if(mode==='flow')url.searchParams.set('mode','flow');
+   else url.searchParams.delete('mode');
+   try{history.replaceState(null,'',url)}catch{}
+ };
  const start=performance.now(),assets=[$('#village'),$('#wordmark'),orb.firstElementChild];
  const jobs=assets.map(img=>img.decode());
  jobs.push(document.fonts.load('700 26px Lora'),document.fonts.load('700 16px Nunito'),Mira.ready,Sfx.ready);
@@ -72,13 +86,13 @@ const Title=(()=>{
 
 // A short, isolated practice round. No progress from this board is persisted.
 const Guide=(()=>{
- const key='shirley.tutorial.1',panel=$('#lesson'),action=$('#proceed'),skip=$('#skip');
+ const key=()=>mode==='flow'?'shirley.tutorial.flow.1':'shirley.tutorial.1',panel=$('#lesson'),action=$('#proceed'),skip=$('#skip');
  let practice=null,step=0,skipRequested=false,remaining=[],inMotion=false;
  const active=()=>practice!==null;
  const canAim=()=>!active()||step===1||step===2;
  const ladder=$('#ladder');
  ladder.innerHTML=['still-1','still-2','still-3','still-4','plasma'].map(file=>'<img alt="" src="'+file+'.png">').join('<span>›</span>');
- function seen(){try{return localStorage.getItem(key)==='yes'}catch{return false}}
+ function seen(){try{return localStorage.getItem(key())==='yes'}catch{return false}}
  function lesson(n,title,advice,label){
    step=n;
    $('#chapter').textContent=n+' / 4';
@@ -92,12 +106,12 @@ const Guide=(()=>{
    for(const el of cells)el.classList.remove('target');
    if(n===1)for(const x of [3,4])cells[24+x].classList.add('target');
    if(n===2)for(const x of [1,2,3])cells[30+x].classList.add('target');
-   if(n===2)for(const x of [1,2,3])node(state.b[x][4].id).classList.add('hot');
+   if(n===2)for(const gem of Game.whirlpoolGroup(state.b,2))node(gem.id).classList.add('hot');
    resize();
    if(label)action.focus({preventScroll:true});
  }
  function start(force){
-   Title.leave();
+   Title.leave();loadGame();
    if(!force&&seen()){enterBoard();return}
    practice={state,best};
    best=0;
@@ -105,6 +119,13 @@ const Guide=(()=>{
    state.id=0;
    state.b=[[3,1],[1,4,3,2,1],[2,4,3,2,1],[1,4,3,2],[2,4,3,2],[2,1]]
      .map(c=>c.map(t=>({t,id:++state.id})));
+   if(mode==='flow'){
+     // Every marked drop reaches the same single square. Landing in
+     // the middle touches it below, the other two touch it sideways.
+     state.b[1][3].t=1;
+     state.b[3][3].t=1;
+     state.b[4][3].t=3;
+   }
    state.turn=2;state.q[2]=[1,3];
    root.classList.add('teaching');
    panel.hidden=false;
@@ -120,7 +141,7 @@ const Guide=(()=>{
    panel.hidden=true;root.classList.remove('teaching');$('main').inert=false;
    state=practice.state;best=practice.best;practice=null;
    busy=false;
-   try{localStorage.setItem(key,'yes')}catch{}
+   try{localStorage.setItem(key(),'yes')}catch{}
    resize();Mira.aim(3,false);
    enterBoard();
  }
@@ -144,12 +165,12 @@ const Guide=(()=>{
    if(busy||!canAim())return;
    // The pair is guided to one landing. Any of the three triangles works.
    if(step===1&&x!==3||step===2&&(x<1||x>3)){
-     $('#advice').textContent=step===1?'Tap between the two gold arrows to drop the pair.':'Tap one of the three marked triangles to pull them all in.';
+     $('#advice').textContent=step===1?'Tap between the two gold arrows to drop the pair.':'Tap below a gold arrow to pull in all the triangles.';
      Mira.aim(step===1?4:2.5);
      animate($('#lessonTitle'),[{opacity:.4},{opacity:1}],330);
      resize();return
    }
-   const plan=Game.move(state,x);
+   const plan=Game.move(state,x,mode);
    Sfx.unlock();
    state=plan.next;
    if(step===1){
@@ -159,7 +180,9 @@ const Guide=(()=>{
    }else{
      remaining=plan.steps.slice(2);
      if(!await run(plan.steps.slice(0,2),x))return;
-     lesson(3,'Chain reaction','See the square inside? It needs 3 more connected squares to keep spinning. A rainbow bomb clears a 3 × 3 area.','Watch the chain');
+     lesson(3,'Chain reaction',mode==='flow'
+       ? 'Once the gems settle, one matching neighbour is enough! The swirl pulls in the whole group connected by edges.'
+       : 'See the square inside? It needs 3 more connected squares to keep spinning. A rainbow bomb clears a 3 × 3 area.','Watch the chain');
    }
  }
  action.onclick=async()=>{
