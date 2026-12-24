@@ -21,10 +21,20 @@
 <link rel="preload" href="mira-b.webp" as="image">
 <link rel="preload" href="mira-f.webp" as="image">
 <link rel="preload" as="image" href="night-0.webp">
+<link rel="stylesheet" href="flow.css?v=22">
 </head>
 <body class="atTitle">
 <div class="sky" aria-hidden="true"><canvas id="hills"></canvas><canvas id="curtain"></canvas><canvas id="stars"></canvas></div>
 <svg width="0" height="0" class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="icyLogo" color-interpolation-filters="sRGB">
+ <!-- Mask the emerald facets while retaining the gold setting. -->
+ <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -7 7 0 0 -.10" result="greenOverRed"/>
+ <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 8 -8 0 -.12" result="greenOverBlue"/>
+ <feComposite in="greenOverRed" in2="greenOverBlue" operator="in" result="emerald"/>
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".10 .62 .05 0 .30  .08 .62 .04 0 .36  .07 .53 .05 0 .51  0 0 0 1 0" result="ice"/>
+ <feComposite in="ice" in2="emerald" operator="in"/>
+ <feComposite in2="SourceGraphic" operator="over"/>
+</filter>
 <linearGradient id="gold" x2="0.16" y2="1">
  <stop stop-color="#fff9bf"/><stop offset=".18" stop-color="#ffce72"/><stop offset=".35" stop-color="#c47534"/><stop offset=".55" stop-color="#ffdf91"/><stop offset=".74" stop-color="#fff3ab"/><stop offset="1" stop-color="#bf6724"/>
 </linearGradient>
@@ -99,7 +109,7 @@
 <aside id="lesson" aria-label="How to play" hidden>
  <div class="lessonHead"><span id="chapter"></span><button id="skip">Skip</button></div>
  <div aria-live="polite" aria-atomic="true"><h2 id="lessonTitle"></h2><p id="advice"></p></div>
- <div id="ladder" role="img" aria-label="Triangle to square to pentagon to hexagon to rainbow bomb" hidden></div>
+ <div id="ladder" role="img" aria-label="Triangle to square to pentagon to white hexagon to rainbow bomb" hidden></div>
  <button id="proceed" class="magic" hidden></button>
 </aside>
 <main inert>
@@ -111,8 +121,8 @@
 </section>
 <section class="play" aria-label="Swirly Shirley">
  <div class="loft"><div class="seer" aria-hidden="true">
- <i class="locks"><canvas width="432" height="312"></canvas></i><i class="portrait"></i><i class="palms"></i>
- <div class="offering"></div><i class="fingers"></i></div></div>
+ <div class="celebrate"><i class="locks"><canvas width="432" height="312"></canvas></i><i class="portrait"></i><i class="palms"></i>
+ <div class="offering"></div><i class="fingers"></i></div></div></div>
  <div class="board">
  <div id="well"><div id="cells"></div><div id="pieces"></div><div id="fx"></div><div id="input" aria-label="Playfield"></div></div>
  <svg class="rim" viewBox="0 0 636 836" aria-hidden="true">
@@ -141,6 +151,6 @@
 <h2 id="title">Game over</h2>
 <p id="info"></p><button id="restart">Play again</button>
 </dialog>
-<script src="game.js?v=17"></script><script src="marbles.js?v=7"></script><script src="crystals.js?v=9"></script><script src="fireworks.js?v=8"></script><script src="mira.js?v=14"></script><script src="night.js?v=18"></script><script src="cues.js?v=13"></script><script src="sfx.js?v=20"></script><script src="play.js?v=20"></script>
-<script src="intro.js?v=19"></script>
+<script src="game.js?v=17"></script><script src="marbles.js?v=7"></script><script src="drop-crystals.js?v=21"></script><script src="fireworks.js?v=8"></script><script src="mira.js?v=22"></script><script src="night.js?v=18"></script><script src="cues.js?v=13"></script><script src="sfx.js?v=20"></script><script src="play.js?v=22"></script>
+<script src="intro.js?v=22"></script>
 </body></html>

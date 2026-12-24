@@ -83,7 +83,7 @@ const Guide=(()=>{
  const active=()=>practice!==null;
  const canAim=()=>!active()||step===1||step===2;
  const ladder=$('#ladder');
- ladder.innerHTML=['still-1','still-2','still-3','still-4','plasma'].map(file=>'<img alt="" src="'+file+'.png">').join('<span>›</span>');
+ ladder.innerHTML=['still-1','still-2','still-3',null,'plasma'].map(file=>file?'<img alt="" src="'+file+'.png">':stone(4,0)).join('<span>›</span>');
  function seen(){try{return localStorage.getItem(key)==='yes'}catch{return false}}
  function lesson(n,title,advice,label){
    step=n;
@@ -166,7 +166,7 @@ const Guide=(()=>{
    }else{
      remaining=plan.steps.slice(2);
      if(!await run(plan.steps.slice(0,2),x))return;
-     lesson(3,'Chain reaction','Once the gems settle, one matching neighbour keeps the chain going. Each step doubles your multiplier, up to 8×. The rainbow bomb pays the most!','Watch the chain');
+     lesson(3,'Chain reaction','One matching neighbour keeps the chain going. Each step doubles your multiplier, up to 8×. Pull in a white hexagon to make a rainbow bomb!','Watch the chain');
    }
  }
  action.onclick=async()=>{

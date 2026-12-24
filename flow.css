@@ -1,0 +1,10 @@
+/* Horizontal movement belongs to .seer. Only its inner layer jumps and tilts. */
+.celebrate{position:absolute;inset:0;transform-origin:50% 78%}
+.joy{position:absolute;left:50%;bottom:0;font:700 calc(.39 * var(--u))/1 system-ui;text-shadow:0 2px 3px #8f376d,0 0 9px #fff3a7}
+#ladder canvas{width:14%}
+/* The logo keeps its original gold bezel. The non-WebGL sprite uses
+   the same cool highlights as the hexagonal diamond in the shader. */
+#wordmark{filter:url(#icyLogo) drop-shadow(0 8px 9px #0e022ca3)}
+.piece canvas.gem[data-cut="3"]:not([data-ice]),#ladder canvas[data-cut="3"]:not([data-ice]){
+ filter:grayscale(1) contrast(.79) brightness(1.62) sepia(.17) hue-rotate(176deg) drop-shadow(0 3px 2px #060221aa)
+}

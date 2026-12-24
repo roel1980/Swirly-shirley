@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),well=$('#well'),pieces=$('#pieces'),fx=$('#fx'),modal=$('#modal'),root=document.body;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)'),names=['whirlpool','yellow triangle','red square','blue pentagon','green hexagon','rainbow bomb'],colors=['#e6aaff','#ffdf20','#ff4b55','#38bdff','#34fb83','#fff'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),names=['whirlpool','yellow triangle','red square','blue pentagon','white hexagon','rainbow bomb'],colors=['#e6aaff','#ffdf20','#ff4b55','#38bdff','#f0faff','#fff'];
 const stone=(t,seed=0)=>Crystals.mark(t,seed);
 const vortex=(t,id)=>stone(0)+'<span class="swirl-core">'+stone(t,id)+'</span>';
 const clamp=(a,b,c)=>Math.min(c,Math.max(a,b));
@@ -225,7 +225,7 @@ async function show(step,held,last){
       await fall(el,8-d.y,held[i]);
       Sfx.play('tap'+d.t,{x:d.x,rate:i?1.009:.991,delay:i*.013})
     }));
-    score(step.score);return;
+    score(step.score);if(!state.over)Mira.cheer(0);return;
   }
   if(kind==='swirl'){
     const el=piece(t,x,y,id);el.classList.add('live');
@@ -249,7 +249,7 @@ async function show(step,held,last){
     await settle(b);
     burst(x,y,t);
     core.innerHTML=t===5 ? stone(t,id) : vortex(t,id);
-    score(step.score);popup(x,y,factor+'×  +'+fmt(points),chain);
+    Mira.cheer(chain);score(step.score);popup(x,y,factor+'×  +'+fmt(points),chain);
     if(!reduced.matches||last){
       const rate=2**([0,3,5,7][chain-1]/12);
       Sfx.play('bloom',{x,rate,gain:first?1:.78});
@@ -281,7 +281,7 @@ async function show(step,held,last){
       pulse(.64,1.15,1.79,10),pulse(.77,.96,.85,1),
       pulse(.90,1.18,2,13),pulse(.96,.97,1,3),pulse(1,1.2,2.1,14)
     ],790,'linear');
-    Sfx.play('burst',{x});
+    Sfx.play('burst',{x});Mira.cheer(5);
     popup(x,y,'★ '+factor+'×  +'+fmt(points),factor,true);score(step.score);
     const glitter=reduced.matches?Promise.resolve():Stardust.scatter(step,colors,fx);
     await Promise.all(step.cells.map(async cell=>{

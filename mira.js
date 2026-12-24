@@ -126,6 +126,39 @@ const Mira=(()=>{
       open(start);
     });
   }
+  const body=seer.querySelector('.celebrate');
+  const hands=[seer.querySelector('.palms'),offering,seer.querySelector('.fingers')];
+  function lift(offsets,ms){
+    if(quiet.matches)return Promise.resolve();
+    const u=seer.clientWidth/3.6;
+    return Promise.all(hands.map(layer=>layer.animate(offsets.map(y=>({
+      transform:'translateY('+y*u+'px)'
+    })),{duration:ms,easing:'ease-in-out'}).finished.catch(()=>{})));
+  }
+  function cheer(power){
+    if(quiet.matches||!body.animate)return;
+    const big=power>1,ms=power?510:245;
+    if(power)blinkUntil=performance.now()+205;
+    const jump=power?3+power*.8:1.9;
+    const tilt=(power%2?1:-1)*(big?7:power?4:1.5);
+    body.animate(['none','translateY(2%) scale(1.03,.96)',
+      'translateY(-'+jump+'%) rotate('+tilt+'deg)',
+      'translateY(1%) rotate('+(-tilt*.38)+'deg)','none'].map(transform=>({transform})),
+      {duration:ms,easing:'ease-in-out'});
+    lift([0,.04,big?-.36:power?-.2:-.09,0],ms);
+    if(!power)return;
+    for(let i=0;i<2+power*2;i++){
+      const sign=i%2?1:-1,j=Math.floor(i/2);
+      const el=document.createElement('span');
+      el.className='joy';el.textContent=big&&j%2===0?'♥':'✦';
+      el.style.color=el.textContent==='♥'?'#ff8cb4':'#fff895';
+      body.append(el);
+      const x=sign*(1.15+.22*(j%3)),y=1.05+.28*(j%4);
+      const pose=(dx,dy,k)=>'translate(calc(-50% + '+dx+' * var(--u)),calc(-50% - '+dy+' * var(--u))) scale('+k+') rotate('+sign*12+'deg)';
+      el.animate([{transform:pose(sign*.75,.63,.1),opacity:0},{transform:pose(x,y,1.05),opacity:1,offset:.46},{transform:pose(x*1.35,y+.52,.35),opacity:0}],
+        {duration:530,delay:j*58,fill:'both'}).finished.then(()=>el.remove());
+    }
+  }
   portrait(10);locks(0);pose(6);requestAnimationFrame(tick);
-  return {ready,load,aim,release,get center(){return x}};
+  return {ready,load,aim,release,cheer,get center(){return x}};
 })();
